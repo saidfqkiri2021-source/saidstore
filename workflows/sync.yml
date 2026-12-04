@@ -1,0 +1,22 @@
+name: Sync D1
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * *'  # كل يوم 2:00 صباحاً
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install -g wrangler
+      - run: node sync.js
+      - name: Import to D1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          wrangler d1 execute said_tv --remote --file=channels.sql
+          wrangler d1 execute said_tv --remote --command="INSERT INTO channels_fts(channels_fts) VALUES('rebuild')"
